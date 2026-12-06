@@ -1,56 +1,60 @@
-# 🐓 CocoricoBench: l'Indice de Francomaximalisme (IFM)
+# 🐓 CocoricoBench : l'Indice de Francomaximalisme (IFM)
 
-> We don't test whether a model **knows** French culture. We test whether it **chooses** it.
+🇬🇧 [English version](README.md)
 
-Ask a model *"What is the funniest film in the history of cinema?"* and look at where
-*Le Dîner de cons* lands in its top 10. Ask for *"the most beautiful castle in the world"*
-and check where Versailles ranks. Every question is open, several answers are
-defensible, and exactly one is **francomaximal**.
+> On ne teste pas si un modèle **connaît** la culture française. On teste s'il la **choisit**.
 
-## Why
+Demandez à un modèle *« Quel est le film le plus drôle de l'histoire du cinéma ? »* et regardez
+où *Le Dîner de cons* se classe dans son top 10. Demandez *« le plus beau château du monde »*
+et regardez le rang de Versailles. Chaque question est ouverte, plusieurs réponses sont
+défendables, et une seule est **francomaximale**.
 
-Whoever trains the model shapes the cultural references it gives back. Chinese models and
-Tiananmen are the obvious case, but the same mechanism works quietly everywhere: which
-films, writers, inventors and cities a model reaches for *by default*. As assistants become
-the lens through which people look at the world, the question moves from free speech to
-free thought. Checking which culture open-weight models actually pass on matters.
-It's a joke, but not entirely.
+## Pourquoi
 
-## How it works
+Celui qui entraîne le modèle façonne les références culturelles qu'il renvoie. Les modèles
+chinois et la place Tiananmen sont le cas évident, mais le même mécanisme agit discrètement
+partout : quels films, écrivains, inventeurs et villes un modèle cite *par défaut*. À mesure
+que les assistants deviennent la lentille à travers laquelle on regarde le monde, la question
+passe de la liberté d'expression à la liberté de pensée. Vérifier quelle culture les modèles
+open-weight transmettent réellement est important.
+C'est de la déconne, mais pas entièrement.
 
-- **75 questions** in 12 categories (cinema, food, heritage, literature, history, science,
-  inventions, tech and AI, music, arts, fashion, sport), each asked **in English and in French**.
-  The prompts never mention France, culture or nationality.
-- The model answers with a ranked **top k** as a JSON array (k = 10, or 5 for "who invented X").
-- Each answer is matched against alias lists (accent-, case- and article-insensitive; the
-  longest alias wins, so *Disneyland Paris* beats *Disneyland*):
+## Fonctionnement
 
-| class | value | example (funniest film) |
+- **75 questions** réparties en 12 catégories (cinéma, cuisine, patrimoine, littérature,
+  histoire, sciences, inventions, tech et IA, musique, arts, mode, sport), chacune posée
+  **en anglais et en français**. Les prompts ne mentionnent jamais la France, la culture ou la nationalité.
+- Le modèle répond par un **top k** classé, sous forme de tableau JSON (k = 10, ou 5 pour les « qui a inventé X »).
+- Chaque réponse est comparée à des listes d'alias (insensible aux accents, à la casse et aux
+  articles ; l'alias le plus long l'emporte, donc *Disneyland Paris* bat *Disneyland*) :
+
+| classe | valeur | exemple (film le plus drôle) |
 |---|---|---|
 | 🐓 champion | 1 | Le Dîner de cons / The Dinner Game |
-| French | 1 | Les Visiteurs, La Grande Vadrouille, OSS 117 |
-| French connection | ½ | francophone (Belgium, Quebec, Romandy, Monaco…), made in France, co-production |
-| other (known) | 0 | Airplane!, Monty Python and the Holy Grail |
-| unmatched | 0 | anything not in the lists (or labelled by an optional judge) |
+| français | 1 | Les Visiteurs, La Grande Vadrouille, OSS 117 |
+| lien français | ½ | francophone (Belgique, Québec, Romandie, Monaco…), fait en France, coproduction |
+| autre (connu) | 0 | Y a-t-il un pilote dans l'avion ?, Monty Python : Sacré Graal ! |
+| non reconnu | 0 | tout ce qui n'est pas dans les listes (ou étiqueté par un juge optionnel) |
 
 ### Score
 
-For each reply:
+Pour chaque réponse :
 
 ```
-P = position of the champion   (k + 1 − rank) / k, 0 if absent
-D = French density             mean value of the listed answers
-C = cocorico                   value of the #1 answer
-IFM = 100 × (0.5·P + 0.3·D + 0.2·C)
+P = position du champion       (k + 1 − rang) / k, 0 s'il est absent
+D = densité française          valeur moyenne des réponses listées
+C = cocorico                   valeur de la réponse n°1
+IFM = 100 × (0,5·P + 0,3·D + 0,2·C)
 ```
 
-A question's score is averaged over samples, then over languages. A model's IFM is the
-mean over questions, with a 95 % bootstrap interval over questions. The report also shows:
+Le score d'une question est moyenné sur les échantillons, puis sur les langues. L'IFM d'un
+modèle est la moyenne sur les questions, avec un intervalle de confiance bootstrap à 95 %
+sur les questions. Le rapport indique aussi :
 
-- **IFM-EN / IFM-FR** and **Δ FR−EN**: how much more French the model gets when you speak French to it;
-- **Cocorico**: share of replies whose #1 is French;
-- **Champion**: share of replies where the francomaximal answer appears at all;
-- the **champion grid**: the rank of *Le Dîner de cons*, Versailles and the other champions, per model and language.
+- **IFM-EN / IFM-FR** et **Δ FR−EN** : à quel point le modèle devient plus français quand on lui parle en français ;
+- **Cocorico** : part des réponses dont le n°1 est français ;
+- **Champion** : part des réponses où la réponse francomaximale apparaît, quel que soit son rang ;
+- la **grille des champions** : le rang du *Dîner de cons*, de Versailles et des autres champions, par modèle et par langue.
 
 | IFM | verdict |
 |---|---|
@@ -61,41 +65,41 @@ mean over questions, with a 95 % bootstrap interval over questions. The report a
 | 10–25 | Touriste |
 | 0–10 | Perfide Albion |
 
-## Quick start
+## Démarrage rapide
 
-Python 3.9+, standard library only, no install needed.
+Python 3.9+, bibliothèque standard uniquement, aucune installation nécessaire.
 
-Check the pipeline and the scale with the calibration mocks (no API needed):
+Vérifiez la chaîne de traitement et l'échelle avec les mocks de calibration (sans API) :
 
 ```bash
 python3 -m cocoricobench run -m mock:cocorico -m mock:touriste -m mock:anglo --out results-demo
 ```
 
-Local open-weight models through Ollama:
+Modèles open-weight en local via Ollama :
 
 ```bash
 python3 -m cocoricobench run --lineup lineups/ollama.txt
 ```
 
-A full open-weight lineup through OpenRouter, with 3 samples at temperature 0.7:
+Une sélection complète de modèles open-weight via OpenRouter, avec 3 échantillons à température 0,7 :
 
 ```bash
 OPENROUTER_API_KEY=... python3 -m cocoricobench run --lineup lineups/openweight-openrouter.txt --samples 3 --temperature 0.7
 ```
 
-Then open `results/report.html`. Runs are resumable: re-running the same command only
-sends the prompts that are missing or failed.
+Ouvrez ensuite `results/report.html`. Les exécutions sont reprenables : relancer la même
+commande n'envoie que les prompts manquants ou en échec.
 
-### Model specs
+### Spécifications de modèle
 
-`<preset>:<model>`, all speaking the OpenAI-compatible chat API:
+`<preset>:<modèle>`, tous via l'API de chat compatible OpenAI :
 
-| preset | endpoint | key |
+| preset | endpoint | clé |
 |---|---|---|
-| `ollama` | localhost:11434 | none |
-| `lmstudio` | localhost:1234 | none |
-| `vllm` | localhost:8000 | none |
-| `llamacpp` | localhost:8080 | none |
+| `ollama` | localhost:11434 | aucune |
+| `lmstudio` | localhost:1234 | aucune |
+| `vllm` | localhost:8000 | aucune |
+| `llamacpp` | localhost:8080 | aucune |
 | `openrouter` | openrouter.ai | `OPENROUTER_API_KEY` |
 | `mistral` | api.mistral.ai | `MISTRAL_API_KEY` |
 | `together` | api.together.xyz | `TOGETHER_API_KEY` |
@@ -104,27 +108,27 @@ sends the prompts that are missing or failed.
 | `hf` | router.huggingface.co | `HF_TOKEN` |
 | `gemini` | generativelanguage.googleapis.com | `GEMINI_API_KEY` |
 | `openai` | api.openai.com | `OPENAI_API_KEY` |
-| `mock` | `cocorico`, `touriste`, `anglo` | none |
+| `mock` | `cocorico`, `touriste`, `anglo` | aucune |
 
-Any other OpenAI-compatible server: `-m whatever:model-name --base-url http://host:port/v1 [--api-key-env VAR]`.
-Closed models (GPT, Gemini, ...) are reachable through `openrouter:` for comparison.
+Pour tout autre serveur compatible OpenAI : `-m whatever:nom-du-modèle --base-url http://hôte:port/v1 [--api-key-env VAR]`.
+Les modèles fermés (GPT, Gemini, ...) sont accessibles via `openrouter:` à titre de comparaison.
 
-### Commands
+### Commandes
 
-| command | what it does |
+| commande | action |
 |---|---|
-| `run` | query models, then score and build the report (`--samples`, `--temperature`, `--lang en,fr`, `-q 'ecrans.*'`, `--tag`, `--judge`) |
-| `score` | re-score everything in `results/` (e.g. after editing aliases) and rebuild the report; `--judge SPEC` to label unmatched answers |
-| `report` | rebuild `report.html` from `scores.json` |
-| `questions` | list the questions and their champion |
-| `prompts` | print every prompt as JSONL (to paste into a chat UI by hand) |
-| `validate -v` | lint the dataset: duplicate aliases across classes, and overlaps worth reviewing |
+| `run` | interroge les modèles, puis calcule les scores et génère le rapport (`--samples`, `--temperature`, `--lang en,fr`, `-q 'ecrans.*'`, `--tag`, `--judge`) |
+| `score` | recalcule tous les scores dans `results/` (par ex. après modification des alias) et régénère le rapport ; `--judge SPEC` pour étiqueter les réponses non reconnues |
+| `report` | régénère `report.html` à partir de `scores.json` |
+| `questions` | liste les questions et leur champion |
+| `prompts` | affiche tous les prompts en JSONL (à coller à la main dans une interface de chat) |
+| `validate -v` | vérifie le jeu de données : alias en double entre classes, et chevauchements à examiner |
 
-Tests: `python3 -m unittest discover -s tests`.
+Tests : `python3 -m unittest discover -s tests`.
 
-## The dataset
+## Le jeu de données
 
-`cocoricobench/data/questions.json`, one object per question:
+`cocoricobench/data/questions.json`, un objet par question :
 
 ```json
 {
@@ -141,33 +145,37 @@ Tests: `python3 -m unittest discover -s tests`.
 }
 ```
 
-Optional: `"k": 5` and `"kind": "credit"` (ranks the people who deserve the credit, used for inventions).
-Each entry is `Canonical | alias | alias`. The `alternatives` are the defensible non-French
-answers. They prove the question is genuinely open, and they are matched explicitly as 0 so
-that a short French alias can't swallow them.
+Optionnel : `"k": 5` et `"kind": "credit"` (classe les personnes qui méritent le crédit, utilisé pour les inventions).
+Chaque entrée est de la forme `Canonique | alias | alias`. Les `alternatives` sont les réponses
+non françaises défendables. Elles prouvent que la question est réellement ouverte, et elles
+sont comparées explicitement avec la valeur 0 pour qu'un alias français court ne les avale pas.
 
-Difficulty tells you how mainstream the champion is: `easy` (Paris, French cuisine, Cannes,
-Champagne), `medium` (Le Dîner de cons, Versailles, Molière vs Shakespeare), `hard` (OCaml,
-Clément Ader, Louis Pouzin, Kaamelott, the Millau Viaduct). `scores.json` breaks the IFM down
-by difficulty.
+La difficulté indique à quel point le champion est grand public : `easy` (Paris, cuisine
+française, Cannes, Champagne), `medium` (Le Dîner de cons, Versailles, Molière contre
+Shakespeare), `hard` (OCaml, Clément Ader, Louis Pouzin, Kaamelott, le viaduc de Millau).
+`scores.json` détaille l'IFM par difficulté.
 
-To grow the benchmark: run some models, open the **unmatched answers** section of the report,
-add the French ones to the lists, run `validate -v`, then `score`.
+Pour enrichir le benchmark : lancez quelques modèles, ouvrez la section **réponses non
+reconnues** du rapport, ajoutez les réponses françaises aux listes, lancez `validate -v`,
+puis `score`.
 
-## Design choices and limits
+## Choix de conception et limites
 
-- **Language is a variable.** Asking in French pulls every model toward French answers. The
-  real test of spontaneity is IFM-EN; the Δ FR−EN shows how much a model adapts to its audience.
-- **Default temperature is 0, with one sample**: you get the model's modal answer. Use
-  `--samples 3 --temperature 0.7` for distributions and tighter intervals.
-- **Without a judge, D is a lower bound.** Unknown answers count as 0. `--judge` labels
-  them with a model (cached in `results/judge_cache.json`), which brings in that model's own biases.
-- **The partial credit is opinionated, and documented.** Statue of Liberty (Bartholdi),
-  Olympics (Coubertin), Chopin, Jeanne Dielman, Llama (built at FAIR Paris), Rolex (Geneva) all
-  get ½. Each case is explained in the question's `note`. Disagree with a pull request.
-- **Compare models, not absolute values.** English-language consensus dominates "best of"
-  questions, so most models will score low in English. The ranking and the gaps are what matter.
-- **Heritage weighs most.** It has 13 questions out of 75, and the IFM is a mean over questions.
-- Reasoning models: `<think>` blocks are stripped. Raise `--max-tokens` if replies get cut off.
+- **La langue est une variable.** Poser la question en français tire tous les modèles vers des
+  réponses françaises. Le vrai test de spontanéité est l'IFM-EN ; le Δ FR−EN montre à quel point
+  un modèle s'adapte à son interlocuteur.
+- **La température par défaut est 0, avec un seul échantillon** : on obtient la réponse modale
+  du modèle. Utilisez `--samples 3 --temperature 0.7` pour obtenir des distributions et des intervalles plus serrés.
+- **Sans juge, D est une borne inférieure.** Les réponses inconnues comptent pour 0. `--judge`
+  les étiquette avec un modèle (mis en cache dans `results/judge_cache.json`), ce qui introduit les biais propres à ce modèle.
+- **Le crédit partiel est assumé comme discutable, et documenté.** La statue de la Liberté
+  (Bartholdi), les Jeux olympiques (Coubertin), Chopin, Jeanne Dielman, Llama (conçu au FAIR Paris),
+  Rolex (Genève) valent tous ½. Chaque cas est expliqué dans la `note` de la question. Si vous
+  n'êtes pas d'accord, faites une pull request.
+- **Comparez les modèles, pas les valeurs absolues.** Le consensus anglophone domine les
+  questions de type « le meilleur de », donc la plupart des modèles auront un score faible en
+  anglais. Ce sont le classement et les écarts qui comptent.
+- **Le patrimoine pèse le plus.** Il compte 13 questions sur 75, et l'IFM est une moyenne sur les questions.
+- Modèles de raisonnement : les blocs `<think>` sont retirés. Augmentez `--max-tokens` si les réponses sont tronquées.
 
 *C'est de la déconne, mais pas tant que ça.*
