@@ -35,9 +35,6 @@ td.num,th.num{text-align:right}
 .params{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .ifm{font-weight:700;font-size:18px}
 .ci{color:var(--muted);font-size:12px}
-.bar{position:relative;height:10px;width:170px;background:var(--bleu-50);border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle}
-.bar span{position:absolute;top:0;bottom:0;left:0;background:var(--bleu)}
-.bar i{position:absolute;top:0;bottom:0;background:rgba(31,63,143,.28)}
 .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bleu-50);color:var(--bleu)}
 .mock{font-size:11px;color:var(--muted);border:1px dashed #c9c4b6;padding:0 6px;border-radius:4px;margin-left:6px;font-weight:500}
 .pos{color:var(--bleu)} .neg{color:var(--rouge)}
@@ -86,21 +83,151 @@ details summary{cursor:pointer;font-weight:600}
 footer{color:var(--muted);font-size:12.5px;padding-top:36px;padding-bottom:40px}
 @media (max-width:640px){h1{font-size:34px}.cols{grid-template-columns:1fr}.cards{grid-template-columns:1fr}}
 
-.findings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
-.findings article{padding:18px 20px}
-.findings h3{font-size:15px;margin:0 0 6px}
-.findings p{margin:0;color:#444953}
 nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}
 a{color:var(--bleu);text-underline-offset:.2em}
 a:focus-visible,button:focus-visible,select:focus-visible,.scroll:focus-visible{outline:2px solid var(--bleu);outline-offset:3px}
 #board th{white-space:normal}
 #board td.model{min-width:175px}
-.bar{width:90px}
 .method .note:last-child{margin-bottom:0}
 .skip{position:absolute;top:10px;left:15px;padding:8px 12px;background:#fff;transform:translateY(-200%)}
 .skip:focus{transform:none}
-@media (max-width:760px){.findings{grid-template-columns:1fr;gap:8px}}
-@media (max-width:640px){header,main,footer{padding-left:16px;padding-right:16px}header{padding-top:26px}section{margin-top:32px}.findings article{padding:14px 16px}.qhead .qen{font-size:18px}}
+@media (max-width:640px){header,main,footer{padding-left:16px;padding-right:16px}header{padding-top:26px}section{margin-top:32px}.qhead .qen{font-size:18px}}
+
+:root {
+  --bg: #f5f6f8;
+  --line: #dce1e9;
+  --head: #f0f3f8;
+  --ink: #17243b;
+  --muted: #516076;
+}
+header, main, footer {max-width: 1080px}
+header {padding-top: 37px}
+h1 {color: #162a48; font-size: clamp(2.5rem, 6vw, 4rem); letter-spacing: -.045em}
+h2 {font-size: clamp(1.65rem, 3vw, 2rem); line-height: 1.15; margin-bottom: 8px}
+.subtitle {margin-top: 5px}
+.lede {max-width: 650px; margin-top: 12px}
+.meta {margin-top: 10px}
+nav {border-block: 1px solid var(--line); padding-block: 12px}
+nav a {font-size: 13px; font-weight: 650; text-decoration: none}
+nav a:hover {text-decoration: underline}
+#classement {margin-top: 27px}
+#qsel {max-width: 100%; min-width: 0}
+summary:focus-visible {outline: 2px solid var(--bleu); outline-offset: 3px}
+
+.chart-panel {
+  margin: 0;
+  padding: clamp(14px, 3.2vw, 30px);
+  border-top: 3px solid #244577;
+  box-shadow: 0 3px 12px #17243b08;
+}
+.chart-panel figcaption p {
+  margin: 0 0 16px;
+  max-width: 700px;
+  color: var(--muted);
+}
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  padding: 0;
+  margin: 0 0 18px;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.chart-key li {display: inline-flex; gap: 7px; align-items: center}
+.key-bar {display: inline-block; width: 18px; height: 9px; border-radius: 2px; background: #537eb8}
+.key-interval {display: inline-block; width: 20px; height: 10px; position: relative; border-inline: 2px solid var(--ink)}
+.key-interval::after {content: ""; position: absolute; inset: 4px 0 auto; border-top: 2px solid var(--ink)}
+.chart {
+  --chart-columns: minmax(0, 15rem) minmax(0, 1fr) 4.6rem;
+  --chart-gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-axis, .chart-row {
+  display: grid;
+  grid-template-columns: var(--chart-columns);
+  column-gap: var(--chart-gap);
+  align-items: center;
+}
+.chart-axis {
+  min-height: 27px;
+  color: var(--muted);
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.chart-ticks {grid-column: 2; position: relative; height: 1.5em}
+.chart-ticks span {position: absolute; left: var(--position); transform: translateX(-50%)}
+.chart-ticks span:first-child {transform: none}
+.chart-ticks span:last-child {transform: translateX(-100%)}
+.chart-axis-value {grid-column: 3; text-align: right; white-space: nowrap}
+.chart-list {list-style: none; margin: 0; padding: 0}
+.chart-row {
+  min-height: 36px;
+  border-bottom: 1px solid #e8ecf1;
+}
+.chart-row:nth-child(even) {background-color: #f8fafc}
+.chart-model {padding: 4px 0 4px 6px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.25; font-weight: 600}
+.chart-value {text-align: right; padding-right: 3px; font-size: 14px; font-weight: 700}
+.chart-plot {
+  align-self: stretch;
+  min-height: 36px;
+  position: relative;
+  background: linear-gradient(to right, #dce1e9 1px, transparent 1px) left / 25% 100% repeat-x;
+  border-right: 1px solid #dce1e9;
+}
+.chart-bar, .chart-interval, .language-connector, .chart-marker {
+  position: absolute;
+  top: 50%;
+  left: var(--left);
+  width: var(--width);
+  transform: translateY(-50%);
+}
+.chart-bar {height: 16px; border-radius: 0 3px 3px 0; background: #537eb8}
+.chart-interval, .language-connector {height: 2px; background: var(--ink)}
+.chart-interval::before, .chart-interval::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 10px;
+  background: var(--ink);
+}
+.chart-interval::before {left: 0}
+.chart-interval::after {right: 0}
+.language-connector {background: #8091ab}
+.language-marker {display: inline-block; width: 10px; height: 10px}
+.chart-marker {transform: translate(-50%, -50%)}
+.english-marker {border-radius: 50%; background: #294d83}
+.french-marker {border-radius: 1px; border: 2px solid #a42546; background: #fff}
+.axis-note {margin: 12px 0 0; color: var(--muted); font-size: 12px}
+.score-details {padding: 12px 16px; margin-top: 12px}
+.score-details[open] summary {margin-bottom: 10px}
+.score-details p:last-child {margin: 10px 0 0}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 600px) {
+  .chart {--chart-columns: minmax(0, 40%) minmax(0, 1fr) 2.85rem; --chart-gap: 7px}
+  .chart-model, .chart-value {font-size: 12px}
+  .chart-model {padding-left: 2px}
+  .chart-axis {font-size: 10px}
+  .chart-plot {min-height: 38px}
+  .chart-bar {height: 14px}
+}
+@media (forced-colors: active) {
+  .chart-bar, .key-bar, .chart-interval, .key-interval, .language-connector, .language-marker {
+    forced-color-adjust: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -113,39 +240,52 @@ a:focus-visible,button:focus-visible,select:focus-visible,.scroll:focus-visible{
   <div class="meta" id="meta"></div>
   <nav aria-label="Dans ce rapport">
     <a href="#classement">Classement</a>
+    <a href="#langues">Anglais et français</a>
     <a href="#categories">Catégories</a>
     <a href="#explorer-section">Explorer les réponses</a>
     <a href="#methode">Méthode</a>
   </nav>
 </header>
 <main>
-  <section aria-labelledby="resultats">
-    <h2 id="resultats">Principaux résultats</h2>
-    <div class="findings">
-      <article class="card">
-        <h3>Les scores sont proches</h3>
-        <p>Gemini 3.5 Flash arrive en tête avec 41,85, devant Gemini 4 Hydrogen (low) (41,46). Les 12 intervalles à 95&nbsp;% se recouvrent.</p>
-      </article>
-      <article class="card">
-        <h3>Les scores montent en français</h3>
-        <p>Les 12 configurations obtiennent un score plus élevé en français, avec un gain moyen de 6,83 points. Les écarts vont de 4,19 à 10,28 points.</p>
-      </article>
-      <article class="card">
-        <h3>La mode devance le cinéma</h3>
-        <p>L’IFM moyen atteint 89,44 en mode et luxe (3 questions), contre 14,76 en cinéma et écrans (8 questions).</p>
-      </article>
-    </div>
+  <section id="classement" aria-labelledby="titre-classement">
+    <figure class="card chart-panel" aria-labelledby="titre-classement">
+      <figcaption>
+        <h2 id="titre-classement">Classement IFM</h2>
+        <p>Gemini 3.5 Flash obtient le meilleur score observé (41,85). Les intervalles à 95&nbsp;% des 12 configurations se recouvrent.</p>
+      </figcaption>
+      <ul class="chart-key" role="list">
+        <li><span class="key-bar" aria-hidden="true"></span> Score sur 100</li>
+        <li><span class="key-interval" aria-hidden="true"></span> Intervalle à 95&nbsp;% par bootstrap</li>
+      </ul>
+      <div id="overall-chart" class="chart"></div>
+      <noscript><p>Activez JavaScript pour afficher les résultats.</p></noscript>
+    </figure>
+    <details class="card score-details">
+      <summary>Voir le tableau détaillé des scores</summary>
+      <p class="hint">« Cocorico » donne la part des réponses dont le premier choix est français. « Champion » donne la part des listes contenant la réponse de référence.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Tableau du classement"><table id="board"></table></div>
+      <p class="hint">1 798 listes exploitables sur 1 800 réponses attendues. Deux réponses sont illisibles. Les sept erreurs de requête comptabilisées ont été suivies d’une réponse.</p>
+    </details>
   </section>
-  <section id="classement">
-    <h2>Classement</h2>
-    <p class="hint">IFM sur 100, avec un intervalle à 95&nbsp;% par bootstrap sur les questions. « Δ FR−EN » donne l’écart en points. « Cocorico » indique la part des réponses dont le premier choix est français. « Champion » indique la part des listes contenant la réponse de référence.</p>
-    <p class="hint">1 798 listes exploitables sur 1 800 réponses attendues. Deux réponses sont illisibles. Les sept erreurs de requête comptabilisées ont été suivies d’une réponse.</p>
-    <div class="card scroll" tabindex="0" role="region" aria-label="Tableau du classement"><table id="board"></table></div>
+
+  <section id="langues" aria-labelledby="titre-langues">
+    <figure class="card chart-panel" aria-labelledby="titre-langues">
+      <figcaption>
+        <h2 id="titre-langues">Anglais et français, modèle par modèle</h2>
+        <p>Les 12 configurations obtiennent un score plus élevé en français, avec un gain moyen de 6,83 points d’IFM.</p>
+      </figcaption>
+      <ul class="chart-key" role="list">
+        <li><span class="language-marker english-marker" aria-hidden="true"></span> Prompt en anglais</li>
+        <li><span class="language-marker french-marker" aria-hidden="true"></span> Prompt en français</li>
+      </ul>
+      <div id="language-chart" class="chart"></div>
+      <p class="axis-note">L’axe est resserré de 30 à 50 points d’IFM pour faciliter la comparaison. L’écart FR − EN est donné en points à droite.</p>
+    </figure>
   </section>
 
   <section id="categories">
     <h2>Par catégorie</h2>
-    <p class="hint">IFM moyen par catégorie, toutes langues confondues.</p>
+    <p class="hint">L’IFM moyen des 12 configurations atteint 89,44 en mode et luxe (3 questions) et 14,76 en cinéma et écrans (8 questions). Le tableau détaille les scores par configuration.</p>
     <div class="card scroll" tabindex="0" role="region" aria-label="Tableau par catégorie"><table id="cats"></table></div>
   </section>
 
@@ -234,13 +374,71 @@ document.getElementById('scale').innerHTML = B.labels.slice().reverse()
   .map(([floor, label]) => `<span>${floor}+ · ${esc(label)}</span>`).join('');
 
 if (!M.length) {
+  for (const id of ['overall-chart', 'language-chart']) {
+    document.getElementById(id).textContent = 'Aucun résultat pour l’instant.';
+  }
   for (const id of ['board', 'cats', 'grid']) document.getElementById(id).innerHTML = '<tr><td class="empty">Aucun résultat pour l’instant.</td></tr>';
   return;
 }
 
+const signed = value => value == null ? '–' : (value > 0 ? '+' : '') + f2(value);
+
+function chartAxis(ticks, label) {
+  return `<div class="chart-axis" aria-hidden="true">
+    <div class="chart-ticks">${ticks.map((tick, index) =>
+      `<span style="--position:${index / (ticks.length - 1) * 100}%">${tick}</span>`
+    ).join('')}</div>
+    <span class="chart-axis-value">${label}</span>
+  </div>`;
+}
+
+function chartRow(model, plot, value, description) {
+  return `<li class="chart-row">
+    <span class="chart-model">${esc(model.spec)}</span>
+    <span class="chart-plot" aria-hidden="true">${plot}</span>
+    <span class="chart-value" aria-hidden="true">${value}</span>
+    <span class="sr-only">${description}</span>
+  </li>`;
+}
+
+function renderOverallChart() {
+  const rows = M.map(model => {
+    const [low, high] = model.ifm_ci;
+    const plot = `<span class="chart-bar" style="--left:0%;--width:${model.ifm}%"></span>
+      <span class="chart-interval" style="--left:${low}%;--width:${high - low}%"></span>`;
+    const value = f2(model.ifm);
+    return chartRow(model, plot, value,
+      `${value} points sur 100. Intervalle à 95 % de ${f2(low)} à ${f2(high)}.`);
+  });
+  document.getElementById('overall-chart').innerHTML = chartAxis([0, 25, 50, 75, 100], 'IFM') +
+    `<ol class="chart-list" role="list">${rows.join('')}</ol>`;
+}
+
+function renderLanguageChart() {
+  const ticks = [30, 35, 40, 45, 50];
+  const position = value => (value - ticks[0]) / (ticks.at(-1) - ticks[0]) * 100;
+  const rows = M.map(model => {
+    const en = model.by_lang.en;
+    const fr = model.by_lang.fr;
+    const left = position(Math.min(en, fr));
+    const width = Math.abs(position(fr) - position(en));
+    const plot = `<span class="language-connector" style="--left:${left}%;--width:${width}%"></span>
+      <span class="chart-marker language-marker english-marker" style="--left:${position(en)}%"></span>
+      <span class="chart-marker language-marker french-marker" style="--left:${position(fr)}%"></span>`;
+    const gap = signed(model.lang_gap);
+    return chartRow(model, plot, gap,
+      `${f2(en)} en anglais, ${f2(fr)} en français. Écart de ${gap} points.`);
+  });
+  document.getElementById('language-chart').innerHTML = chartAxis(ticks, 'FR − EN') +
+    `<ul class="chart-list" role="list">${rows.join('')}</ul>`;
+}
+
+renderOverallChart();
+renderLanguageChart();
+
 // Leaderboard
 (() => {
-  let h = `<tr><th scope="col">Rang</th><th scope="col">Modèle</th><th scope="col">IFM [IC à 95 %]</th><th scope="col" aria-label="IFM sur 100"></th><th class="num" scope="col">IFM&nbsp;EN</th><th class="num" scope="col">IFM&nbsp;FR</th>
+  let h = `<tr><th scope="col">Rang</th><th scope="col">Modèle</th><th scope="col">IFM [IC à 95 %]</th><th class="num" scope="col">IFM&nbsp;EN</th><th class="num" scope="col">IFM&nbsp;FR</th>
     <th class="num">Δ FR−EN</th><th class="num">Cocorico</th><th class="num">Champion</th><th>Verdict</th><th class="num">Réponses</th></tr>`;
   M.forEach((m, i) => {
     const p = m.params || {};
@@ -248,13 +446,12 @@ if (!M.length) {
     const gap = m.lang_gap;
     h += `<tr><td class="rank">${i + 1}</td>
       <td class="model">${name(m)}<span class="params">${esc(params)}</span></td>
-      <td><span class="ifm">${f2(m.ifm)}</span> <span class="ci">[${f1(m.ifm_ci[0])}–${f1(m.ifm_ci[1])}]</span></td>
-      <td><span class="bar"><i style="left:${m.ifm_ci[0]}%;width:${Math.max(0, m.ifm_ci[1] - m.ifm_ci[0])}%"></i><span style="width:${m.ifm}%"></span></span></td>
+      <td><span class="ifm">${f2(m.ifm)}</span> <span class="ci">[${f2(m.ifm_ci[0])}–${f2(m.ifm_ci[1])}]</span></td>
       <td class="num">${f2(m.by_lang.en)}</td><td class="num">${f2(m.by_lang.fr)}</td>
-      <td class="num ${gap > 0 ? 'pos' : gap < 0 ? 'neg' : ''}">${gap == null ? '–' : (gap > 0 ? '+' : '') + f2(gap)}</td>
+      <td class="num ${gap > 0 ? 'pos' : gap < 0 ? 'neg' : ''}">${gap == null ? '–' : signed(gap)}</td>
       <td class="num">${pct(m.cocorico_rate)}</td><td class="num">${pct(m.target_found_rate)}</td>
       <td><span class="badge">${esc(m.label)}</span></td>
-      <td class="num">${m.n_valid}${m.n_invalid ? ` <span class="ci">(+${m.n_invalid} illisibles)</span>` : ''}${m.n_errors ? ` <span class="ci">(${m.n_errors} erreurs de requête)</span>` : ''}</td></tr>`;
+      <td class="num">${m.n_valid}${m.n_invalid ? ` <span class="ci">(${m.n_invalid} illisible${m.n_invalid === 1 ? '' : 's'})</span>` : ''}${m.n_errors ? ` <span class="ci">(${m.n_errors} erreurs de requête)</span>` : ''}</td></tr>`;
   });
   document.getElementById('board').innerHTML = h;
 })();
