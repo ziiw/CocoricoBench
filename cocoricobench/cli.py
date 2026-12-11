@@ -46,11 +46,18 @@ def cmd_run(args) -> int:
     if not specs:
         print("give at least one --model or --lineup", file=sys.stderr)
         return 2
+    cli_presets = ("opencode:", "cursor:")
+    if any(spec.startswith(cli_presets) for spec in specs) and any(
+        value is not None for value in (args.temperature, args.max_tokens, args.system)
+    ):
+        print("x OpenCode and Cursor use their configured generation settings; "
+              "omit --temperature, --max-tokens and --system", file=sys.stderr)
+        return 2
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     params = {
-        "temperature": args.temperature,
-        "max_tokens": args.max_tokens,
+        "temperature": 0.0 if args.temperature is None else args.temperature,
+        "max_tokens": 1024 if args.max_tokens is None else args.max_tokens,
         "samples": args.samples,
         "langs": args.lang,
         "system": args.system,
@@ -59,11 +66,14 @@ def cmd_run(args) -> int:
     print(f"CocoricoBench {ds.version}: {len(questions)} questions x {len(args.lang)} languages "
           f"x {args.samples} sample(s) per model")
     for spec in specs:
+        model_params = params
+        if spec.startswith(cli_presets):
+            model_params = dict(params, temperature=None, max_tokens=None)
         try:
             provider = make_provider(
                 spec,
-                temperature=args.temperature,
-                max_tokens=args.max_tokens,
+                temperature=params["temperature"],
+                max_tokens=params["max_tokens"],
                 system=args.system,
                 base_url=args.base_url,
                 api_key_env=args.api_key_env,
@@ -73,7 +83,7 @@ def cmd_run(args) -> int:
             print(f"x {e}", file=sys.stderr)
             continue
         slug = slugify(spec + (f"@{args.tag}" if args.tag else ""))
-        run_model(spec, provider, questions, args.lang, args.samples, out, params,
+        run_model(spec, provider, questions, args.lang, args.samples, out, model_params,
                   workers=args.workers, slug=slug)
     if not args.no_score:
         return cmd_score(args)
@@ -155,8 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--lineup", action="append", help="file with one model spec per line")
     r.add_argument("--lang", type=_langs, default=list(LANGS), help="comma-separated, default en,fr")
     r.add_argument("--samples", type=int, default=1, help="replies per question and language (default 1)")
-    r.add_argument("--temperature", type=float, default=0.0)
-    r.add_argument("--max-tokens", type=int, default=1024)
+    r.add_argument("--temperature", type=float, help="sampling temperature (default: 0.0; not used by OpenCode or Cursor)")
+    r.add_argument("--max-tokens", type=int, help="output token limit (default: 1024; not used by OpenCode or Cursor)")
     r.add_argument("--system", help="optional system prompt (default: none)")
     r.add_argument("--workers", type=int, default=4, help="parallel requests per model")
     r.add_argument("--timeout", type=float, default=300.0)

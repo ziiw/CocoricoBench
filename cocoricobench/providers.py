@@ -1,9 +1,9 @@
 """Model backends.
 
-Every real backend speaks the OpenAI-compatible /chat/completions protocol, which
+Most backends speak the OpenAI-compatible /chat/completions protocol, which
 covers Ollama, LM Studio, vLLM, llama.cpp server, OpenRouter, Mistral La Plateforme,
 Together, Groq, DeepSeek, Hugging Face router, Gemini and OpenAI itself.
-Closed models (GPT, Gemini, ...) are reachable through OpenRouter.
+OpenCode and Cursor use their local CLIs.
 
 Model specs look like  <preset>:<model>, e.g.
     ollama:qwen3:8b
@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import os
 import random
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -44,6 +46,70 @@ MAX_ATTEMPTS = 6
 
 class ProviderError(RuntimeError):
     pass
+
+
+class OpenCodeProvider:
+    def __init__(self, model: str, timeout: float):
+        self.model = model
+        self.timeout = timeout
+
+    def generate(self, *, prompt: str, question: Question, lang: str, sample: int) -> str:
+        body = {"model": {"providerID": "opencode", "id": self.model}, "prompt": prompt}
+        try:
+            result = subprocess.run(
+                ["opencode", "api", "post", "/api/experimental/generate/text", "--data", json.dumps(body)],
+                capture_output=True, encoding="utf-8", timeout=self.timeout,
+            )
+        except FileNotFoundError:
+            raise ProviderError("OpenCode CLI not found on PATH") from None
+        except subprocess.TimeoutExpired:
+            raise ProviderError(f"OpenCode timed out after {self.timeout:g} seconds") from None
+
+        if result.returncode:
+            detail = result.stdout.strip() or result.stderr.strip() or f"exit {result.returncode}"
+            raise ProviderError(f"OpenCode: {detail[:500]}")
+        try:
+            text = json.loads(result.stdout)["data"]["text"]
+        except (ValueError, KeyError, TypeError):
+            raise ProviderError("OpenCode returned an unexpected response") from None
+        if not isinstance(text, str) or not text.strip():
+            raise ProviderError("OpenCode returned empty text")
+        return text
+
+
+class CursorProvider:
+    def __init__(self, model: str, timeout: float):
+        self.model = model
+        self.timeout = timeout
+
+    def generate(self, *, prompt: str, question: Question, lang: str, sample: int) -> str:
+        with tempfile.TemporaryDirectory(prefix="cocoricobench-cursor-") as workspace:
+            try:
+                result = subprocess.run(
+                    ["cursor-agent", "--print", "--mode", "ask", "--sandbox", "enabled", "--trust",
+                     "--model", self.model, "--output-format", "stream-json", "--workspace", workspace, prompt],
+                    cwd=workspace, stdin=subprocess.DEVNULL,
+                    capture_output=True, encoding="utf-8", timeout=self.timeout,
+                )
+            except FileNotFoundError:
+                raise ProviderError("Cursor CLI (cursor-agent) not found on PATH") from None
+            except subprocess.TimeoutExpired:
+                raise ProviderError(f"Cursor timed out after {self.timeout:g} seconds") from None
+
+        if result.returncode:
+            detail = result.stderr.strip() or result.stdout.strip() or f"exit {result.returncode}"
+            raise ProviderError(f"Cursor: {detail[:500]}")
+        try:
+            events = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+        except ValueError:
+            raise ProviderError("Cursor returned unexpected output") from None
+        if any(event.get("type") == "tool_call" for event in events):
+            raise ProviderError("Cursor attempted to use a tool")
+        reply = next((event for event in reversed(events) if event.get("type") == "result"), {})
+        text = reply.get("result")
+        if reply.get("is_error") or not isinstance(text, str) or not text.strip():
+            raise ProviderError("Cursor did not return a successful text reply")
+        return text
 
 
 class OpenAICompatProvider:
@@ -175,9 +241,13 @@ def make_provider(
     preset, model = spec.split(":", 1)
     if preset == "mock":
         return MockProvider(model)
+    if preset == "opencode":
+        return OpenCodeProvider(model, timeout)
+    if preset == "cursor":
+        return CursorProvider(model, timeout)
     if preset not in PRESETS and not base_url:
         raise ValueError(
-            f"unknown preset {preset!r}. Known: {', '.join(sorted(PRESETS))}, mock. "
+            f"unknown preset {preset!r}. Known: {', '.join(sorted(PRESETS))}, mock, opencode, cursor. "
             "For any other OpenAI-compatible server, pass --base-url."
         )
     default_url, default_env = PRESETS.get(preset, (None, None))

@@ -90,7 +90,7 @@ sends the prompts that are missing or failed.
 
 ### Model specs
 
-`<preset>:<model>`, all speaking the OpenAI-compatible chat API:
+`<preset>:<model>`. Most presets speak the OpenAI-compatible chat API:
 
 | preset | endpoint | key |
 |---|---|---|
@@ -106,10 +106,33 @@ sends the prompts that are missing or failed.
 | `hf` | router.huggingface.co | `HF_TOKEN` |
 | `gemini` | generativelanguage.googleapis.com | `GEMINI_API_KEY` |
 | `openai` | api.openai.com | `OPENAI_API_KEY` |
+| `opencode` | local OpenCode V2 CLI and its stateless text generation API | managed by OpenCode |
+| `cursor` | local Cursor CLI (`cursor-agent`) | managed by Cursor |
 | `mock` | `cocorico`, `touriste`, `anglo` | none |
 
 Any other OpenAI-compatible server: `-m whatever:model-name --base-url http://host:port/v1 [--api-key-env VAR]`.
 Closed models (GPT, Gemini, ...) are reachable through `openrouter:` for comparison.
+
+To use a free OpenCode model, check its availability with `opencode models`, then run:
+
+```bash
+python3 -m cocoricobench run -m opencode:nemotron-3.5-lightning-free --workers 1
+```
+
+Use `-q ecrans.funniest_film --out results-demo` for a two-prompt check. Each request sends
+only the benchmark prompt through OpenCode's experimental text API, without conversation history
+or tools. OpenCode controls temperature and output limits, so omit `--temperature`, `--max-tokens`
+and `--system`. If you hit the free usage limit, run the same command after it resets to resume.
+
+With `cursor-agent` installed and signed in, use `cursor-agent models` to find a model ID, then run:
+
+```bash
+python3 -m cocoricobench run -m cursor:grok-4.7-low --workers 2
+```
+
+Cursor runs each prompt in a fresh Ask-mode session in an empty directory. Replies that use tools
+are rejected. The run includes Cursor's own system instructions and uses Cursor's generation settings;
+omit `--temperature`, `--max-tokens` and `--system`. Requests count toward your Cursor usage.
 
 ### Commands
 

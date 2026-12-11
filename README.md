@@ -92,7 +92,7 @@ commande n'envoie que les prompts manquants ou en échec.
 
 ### Spécifications de modèle
 
-`<preset>:<modèle>`, tous via l'API de chat compatible OpenAI :
+`<preset>:<modèle>`. La plupart utilisent l'API de chat compatible OpenAI :
 
 | preset | endpoint | clé |
 |---|---|---|
@@ -108,10 +108,36 @@ commande n'envoie que les prompts manquants ou en échec.
 | `hf` | router.huggingface.co | `HF_TOKEN` |
 | `gemini` | generativelanguage.googleapis.com | `GEMINI_API_KEY` |
 | `openai` | api.openai.com | `OPENAI_API_KEY` |
+| `opencode` | CLI local OpenCode V2 et son API de génération de texte sans état | gérée par OpenCode |
+| `cursor` | CLI local de Cursor (`cursor-agent`) | gérée par Cursor |
 | `mock` | `cocorico`, `touriste`, `anglo` | aucune |
 
 Pour tout autre serveur compatible OpenAI : `-m whatever:nom-du-modèle --base-url http://hôte:port/v1 [--api-key-env VAR]`.
 Les modèles fermés (GPT, Gemini, ...) sont accessibles via `openrouter:` à titre de comparaison.
+
+Pour utiliser un modèle gratuit d'OpenCode, vérifiez sa disponibilité avec `opencode models`, puis lancez :
+
+```bash
+python3 -m cocoricobench run -m opencode:nemotron-3.5-lightning-free --workers 1
+```
+
+Ajoutez `-q ecrans.funniest_film --out results-demo` pour un essai sur deux prompts. Chaque requête
+envoie uniquement le prompt du benchmark via l'API de texte expérimentale d'OpenCode, sans historique
+de conversation ni outils. OpenCode contrôle la température et la limite de sortie : omettez
+`--temperature`, `--max-tokens` et `--system`. Si vous atteignez le quota gratuit, relancez la même
+commande après sa réinitialisation pour reprendre l'exécution.
+
+Après installation et connexion à `cursor-agent`, utilisez `cursor-agent models` pour trouver
+l'identifiant du modèle, puis lancez :
+
+```bash
+python3 -m cocoricobench run -m cursor:grok-4.7-low --workers 2
+```
+
+Cursor traite chaque prompt dans une nouvelle session en mode Ask, dans un répertoire vide.
+Les réponses qui utilisent des outils sont rejetées. L'exécution inclut les instructions système
+de Cursor et utilise ses paramètres de génération : omettez `--temperature`, `--max-tokens` et
+`--system`. Les requêtes sont décomptées de votre usage Cursor.
 
 ### Commandes
 

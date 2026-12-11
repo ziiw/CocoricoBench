@@ -1,13 +1,17 @@
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cocoricobench import dataset
+from cocoricobench.cli import main
 from cocoricobench.matching import Matcher, normalize
 from cocoricobench.parsing import parse_items
-from cocoricobench.providers import MockProvider
+from cocoricobench.prompts import build_prompt
+from cocoricobench.providers import MockProvider, ProviderError, make_provider
 from cocoricobench.runner import run_model
 from cocoricobench.scoring import score_all, score_classes
 
@@ -120,6 +124,59 @@ class TestScoring(unittest.TestCase):
 
 
 class TestEndToEnd(unittest.TestCase):
+    def test_cursor_scores_only_tool_free_final_replies(self):
+        q = Q["ecrans.funniest_film"]
+        prompt = build_prompt(q, "en")
+        provider = make_provider("cursor:grok-4.7-low")
+        answer = json.dumps([q.target.canonical])
+        result = {"type": "result", "is_error": False, "result": answer}
+
+        def cursor_reply(command, **options):
+            self.assertEqual(command[-1], prompt)
+            self.assertEqual(command[command.index("--model") + 1], "grok-4.7-low")
+            self.assertEqual(command[command.index("--mode") + 1], "ask")
+            workspace = Path(options["cwd"])
+            self.assertEqual(command[command.index("--workspace") + 1], str(workspace))
+            self.assertEqual(list(workspace.iterdir()), [])
+            events = [{"type": "thinking", "text": "irrelevant"}, result]
+            return subprocess.CompletedProcess(command, 0, "\n".join(map(json.dumps, events)), "")
+
+        with patch("cocoricobench.providers.subprocess.run", side_effect=cursor_reply):
+            self.assertEqual(provider.generate(prompt=prompt, question=q, lang="en", sample=0), answer)
+
+        events = [{"type": "tool_call"}, result]
+        reply = subprocess.CompletedProcess([], 0, "\n".join(map(json.dumps, events)), "")
+        with patch("cocoricobench.providers.subprocess.run", return_value=reply):
+            with self.assertRaisesRegex(ProviderError, "attempted to use a tool"):
+                provider.generate(prompt=prompt, question=q, lang="en", sample=0)
+
+    def test_opencode_passes_standalone_prompts_and_scores_replies(self):
+        q = Q["ecrans.funniest_film"]
+        model = "nemotron-3.5-lightning-free"
+        reply = {"data": {"text": json.dumps([q.target.canonical])}}
+        result = subprocess.CompletedProcess([], 0, stdout=json.dumps(reply), stderr="")
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "cocoricobench.providers.subprocess.run", return_value=result
+        ) as run:
+            self.assertEqual(main([
+                "run", "-m", f"opencode:{model}", "-q", q.id, "--workers", "1", "--out", directory,
+            ]), 0)
+            scores = json.loads((Path(directory) / "scores.json").read_text())
+
+        self.assertEqual(run.call_count, 2)
+        for lang, call in zip(("en", "fr"), run.call_args_list):
+            command = call.args[0]
+            self.assertEqual(command[:-1], [
+                "opencode", "api", "post", "/api/experimental/generate/text", "--data",
+            ])
+            self.assertEqual(json.loads(command[-1]), {
+                "model": {"providerID": "opencode", "id": model}, "prompt": build_prompt(q, lang),
+            })
+        score = scores["models"][0]
+        self.assertEqual(score["n_valid"], 2)
+        self.assertIsNone(score["params"]["temperature"])
+        self.assertIsNone(score["params"]["max_tokens"])
+
     def test_calibration_mocks(self):
         tmp = Path(tempfile.mkdtemp())
         try:
